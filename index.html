@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced 3D Audio Visualizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+    
+</head>
+
+<body>
+    <canvas id="visualizer-canvas"></canvas>
+    <div id="loader"></div>
+
+    <div id="ui-container">
+        <div class="info-box self-start">
+            <h1 class="text-xl font-bold text-white">Enhanced 3D Audio Visualizer</h1>
+            <p id="song-info" class="text-sm mt-2 font-medium text-indigo-300">No file loaded.</p>
+        </div>
+
+        <div class="flex flex-col items-center gap-6">
+            <!-- Progress Bar -->
+            <div id="progress-container" class="w-full max-w-4xl" style="display: none;">
+                <div class="flex items-center gap-4">
+                    <!-- Circular Progress Indicator -->
+                    <div class="relative top-[-10px] w-12 h-12 flex-shrink-0">
+                        <svg class="w-12 h-12 transform -rotate-90" viewBox="0 0 48 48">
+                            <circle cx="24" cy="24" r="20" stroke="rgb(55 65 81 / var(--tw-bg-opacity, 1))"
+                                stroke-width="4" fill="none" />
+                            <circle id="progress-circle" cx="24" cy="24" r="20" stroke="#818cf8" stroke-width="4"
+                                fill="none" stroke-dasharray="125.66" stroke-dashoffset="125.66"
+                                stroke-linecap="round" />
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="w-3 h-3 bg-indigo-500 rounded-full"></div>
+                        </div>
+                    </div>
+
+                    <!-- Linear Progress Bar -->
+                    <div class="flex-1">
+                        <div class="bg-gray-700 rounded-full h-3 cursor-pointer" id="progress-bar">
+                            <div class="bg-indigo-500 h-3 rounded-full transition-all duration-100" id="progress-fill"
+                                style="width: 0%"></div>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-400 mt-2">
+                            <span id="current-time">0:00</span>
+                            <span id="total-time">0:00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Control Buttons -->
+            <div class="flex justify-center items-center gap-4">
+                <label for="audio-file" class="control-button w-14 h-14">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+                        <path d="M12 12v9" />
+                        <path d="m16 16-4-4-4 4" />
+                    </svg>
+                </label>
+                <input type="file" id="audio-file" accept="audio/*">
+
+                <button id="play-pause-button" class="control-button w-14 h-14" disabled>
+                    <svg id="play-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                        fill="currentColor">
+                        <path d="M8 5v14l11-7z" />
+                    </svg>
+                    <svg id="pause-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                        fill="currentColor" class="hidden">
+                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                    </svg>
+                </button>
+
+                <button id="night-mode-toggle" class="control-button w-14 h-14">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+
+                <button id="color-toggle" class="control-button w-14 h-14">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path>
+                        <circle cx="12" cy="11" r="1"></circle>
+                        <path d="M15.54 8.46a5 5 0 1 0-7.07 7.07"></path>
+                    </svg>
+                </button>
+
+                <button id="features-toggle" class="control-button w-14 h-14">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path
+                            d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 22 12 18.27 18.18 22l-1.63-7.03L22 9.24l-7.19-.61L12 2z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="features-panel">
+        <div class="slider-container">
+            <label for="pitch-slider">Pitch: <span id="pitch-value">0</span> semitones</label>
+            <input type="range" id="pitch-slider" min="-1200" max="1200" value="0" step="100">
+            <p class="text-xs text-gray-400 mt-1">Note: Pitch changes are applied during export for true pitch shifting
+                without speed change.</p>
+        </div>
+
+        <div class="slider-container">
+            <label for="speed-slider">Speed: <span id="speed-value">100</span>%</label>
+            <input type="range" id="speed-slider" min="0.5" max="2" value="1" step="0.01">
+        </div>
+
+        <div class="slider-container">
+            <label for="style-toggle">Visualizer Style</label>
+            <button id="style-toggle"
+                class="w-full py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 transition-colors">Grid</button>
+        </div>
+
+        <div class="slider-container">
+            <button id="export-button"
+                class="w-full py-2 rounded-lg bg-green-600 hover:bg-green-700 transition-colors font-medium disabled:bg-gray-600 disabled:cursor-not-allowed"
+                disabled>
+                Export Audio
+            </button>
+        </div>
+    </div>
+<script src="script.js"></script>
+</body>
+
+</html>
